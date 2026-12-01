@@ -14,7 +14,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev xorg-dev libgl1-mesa-dev xvfb
       - name: Configure
         shell: bash
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF
+        # Dependencies are downloaded from GitHub at configure time, and those downloads fail
+        # now and then (HTTP 618). Try three times before failing the job.
+        run: |
+          for i in 1 2 3; do
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF && exit 0
+            echo "configure failed (attempt $i), retrying"; rm -rf build/_deps; sleep 10
+          done
+          exit 1
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Tests
