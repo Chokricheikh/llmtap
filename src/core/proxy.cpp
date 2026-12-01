@@ -244,6 +244,13 @@ bool Proxy::start(std::string& error) {
             if (lower(k) == "content-type") { content_type = v; continue; }
             res.set_header(k, v);
         }
+        if (req.method == "HEAD") {
+            // A HEAD answer has no body, so httplib never runs a content provider and reports it as
+            // unfinished. Wait for the upstream to end instead, so the exchange is not marked aborted.
+            pipe->cv.wait(lock, [&] { return pipe->finished; });
+            res.set_header("Content-Type", content_type);
+            return;
+        }
         lock.unlock();
 
         res.set_chunked_content_provider(

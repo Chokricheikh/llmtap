@@ -174,6 +174,10 @@ static void test_routing_redaction_pricing() {
     Upstreams up;
     CHECK(resolve_route("/v1/messages?beta=true", {}, up).provider == Provider::Anthropic);
     CHECK(resolve_route("/v1/models", {{"anthropic-version", "2023-06-01"}}, up).provider == Provider::Anthropic);
+    // Claude Code's connectivity check (seen live: HEAD /api/hello, no Anthropic header)
+    CHECK(resolve_route("/api/hello", {{"User-Agent", "Bun/1.4.4"}}, up).provider == Provider::Anthropic);
+    CHECK(resolve_route("/v1/models", {{"User-Agent", "claude-cli/2.1.325 (external, cli)"}}, up).provider == Provider::Anthropic);
+    CHECK(resolve_route("/v1/models", {{"anthropic-beta", "oauth-2025-04-20"}}, up).provider == Provider::Anthropic);
     CHECK(resolve_route("/v1/responses", {}, up).provider == Provider::OpenAI);
     CHECK(resolve_route("/v1/chat/completions", {}, up).provider == Provider::OpenAI);
     CHECK(resolve_route("/v1beta/models/x:streamGenerateContent", {}, up).provider == Provider::Gemini);

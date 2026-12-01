@@ -95,8 +95,14 @@ Route resolve_route(std::string_view target, const Headers& headers, const Upstr
     }
     r.target = std::string(target);
     const std::string path = lower(target.substr(0, target.find('?')));
-    if (!header_value(headers, "anthropic-version").empty() || !header_value(headers, "x-api-key").empty() ||
-        starts_with(path, "/v1/messages") || starts_with(path, "/v1/complete")) {
+    // Claude Code also calls non-model endpoints on its base URL, such as the HEAD /api/hello
+    // connectivity check and other /api/... routes. These carry no Anthropic header, so match them
+    // by path or by the claude-cli user agent. OpenAI and Gemini clients never use /api/.
+    const std::string agent = lower(header_value(headers, "user-agent"));
+    if (!header_value(headers, "anthropic-version").empty() || !header_value(headers, "anthropic-beta").empty() ||
+        !header_value(headers, "x-api-key").empty() || starts_with(path, "/v1/messages") ||
+        starts_with(path, "/v1/complete") || starts_with(path, "/api/") ||
+        agent.find("claude-cli") != std::string::npos) {
         r.provider = Provider::Anthropic;
         r.base = trim_slash(up.anthropic);
     } else if (!header_value(headers, "x-goog-api-key").empty() || starts_with(path, "/v1beta/") ||
